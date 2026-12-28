@@ -1,0 +1,19 @@
+# Local firmware / NAND dumps (NEVER commit)
+dumps/
+firmware/
+data/
+state/
+qemu/
+*.nand
+*.nand.*
+*.bin
+*.exe
+*.dat
+*.img
+*.cpio
+
+# Python / OS
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
