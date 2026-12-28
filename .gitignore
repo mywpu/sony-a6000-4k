@@ -4,6 +4,7 @@ firmware/
 data/
 state/
 qemu/
+vendor/
 *.nand
 *.nand.*
 *.bin

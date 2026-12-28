@@ -20,6 +20,59 @@
 ## 文件目錄
 
 - [`docs/RESEARCH_A6000_4K.md`](docs/RESEARCH_A6000_4K.md)：完整技術研究與可行性報告（含 `OpenMemories-Tweak`、`a6000-qemu` 架構、ISP 暫存器地圖、HDMI 2160p 時序發現、以及後續研究路線圖）。
+- [`scripts/setup_env.sh`](scripts/setup_env.sh)：檢查建置環境、複製 `voxivoid/a6000-qemu` 與 `ma1co/fwtool.py`（至 `vendor/`，已忽略）、建置 `qemu-system-arm` 與由唯讀 NAND dump 準備模擬 NAND。
+- [`scripts/extract_updater.py`](scripts/extract_updater.py)：從 Sony 官方 `Update_ILCE6000V321.exe` 擷取 `FirmwareData_ILCE6000V321.dat`（驗證 UFU magic、輸出 SHA-256），並可選擇自動呼叫 `fwtool.py` 解包。
+- [`tools/readonly_scan.py`](tools/readonly_scan.py)：**純唯讀**分析工具（僅使用 Python 標準函式庫），支援字串掃描、CXD90014 `3840×2160` 時序表特徵搜尋、`Backup.bin` 摘要與差異比對。
+- [`tests/test_readonly_scan.py`](tests/test_readonly_scan.py)：以合成測試資料驗證工具功能的單元測試。
+
+## 快速使用
+
+### 1. 檢查環境與建置 `a6000-qemu`
+
+```bash
+./scripts/setup_env.sh --check          # 檢查工具鏈、倉庫與輸入檔案
+./scripts/setup_env.sh --install-deps   # 安裝 Ubuntu/WSL2 建置套件（含 gcc-arm-none-eabi）
+./scripts/setup_env.sh --clone          # 複製 voxivoid/a6000-qemu 與 ma1co/fwtool.py 至 vendor/
+./scripts/setup_env.sh --build-qemu     # 建置 qemu-system-arm
+```
+
+準備好你自己的唯讀 NAND 備份後（例如 `dumps/nflasha.bin`）：
+
+```bash
+./scripts/setup_env.sh --provision dumps/nflasha.bin
+```
+
+### 2. 解包官方 3.21 更新檔
+
+將 `Update_ILCE6000V321.exe` 放在 `firmware/` 後：
+
+```bash
+python3 scripts/extract_updater.py firmware/Update_ILCE6000V321.exe --fwtool-dir vendor/fwtool.py
+```
+
+### 3. 唯讀韌體與 `Backup.bin` 分析
+
+```bash
+# 搜尋 4K / 2160p / XAVC / HDMI / Picture Profile 相關字串
+python3 tools/readonly_scan.py strings firmware/unpacked/.../av-cam.bin
+
+# 搜尋 CXD90014 3840x2160 / CEA-861 H-total 時序表特徵
+python3 tools/readonly_scan.py timing firmware/unpacked/.../av-cam.bin
+
+# 唯讀檢視 Backup.bin 摘要（不輸出序號 / Wi-Fi 等個資）
+python3 tools/readonly_scan.py backup-info dumps/Backup.bin
+
+# 比對兩份 Backup.bin 差異區段（預設不印出原始位元組）
+python3 tools/readonly_scan.py backup-diff dumps/Backup_A.bin dumps/Backup_B.bin
+```
+
+所有子指令皆支援 `--json` 輸出格式。
+
+### 4. 執行單元測試
+
+```bash
+python3 -m unittest discover -s tests -v
+```
 
 ## 主要參考專案
 
